@@ -24,6 +24,7 @@ set('allow_anonymous_stats', false);
 
 host('imp')
     ->set('remote_user', 'deploy')
+    ->set('bin/php', '/usr/bin/php8.6')
     ->set('deploy_path', '/var/www/hitch.wildandwithout.com');
     
 // Tasks
