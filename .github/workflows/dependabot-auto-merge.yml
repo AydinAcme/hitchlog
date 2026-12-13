@@ -3,19 +3,30 @@ name: Dependabot auto-merge
 on: pull_request
 
 jobs:
-  automerge:
+  test:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
+  automerge:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@v3
 
+      # A GITHUB_TOKEN merge doesn't trigger push workflows, so dispatch the deploy.
       - if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --squash "$PR_URL"
+        run: |
+          gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+          gh workflow run deploy.yml -R "$GITHUB_REPOSITORY"
         env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
